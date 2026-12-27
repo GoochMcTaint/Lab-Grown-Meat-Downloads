@@ -1816,6 +1816,9 @@ p {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .joins {
+    background: rgba(200, 120, 255, .5);
+  }
   .joining .left,
   .joining .right,
   .joining .gut {
@@ -1833,6 +1836,19 @@ p {
 .pumped img {
   flex: none;
   margin-top: -9px;
+}
+.joins {
+  animation: joins .8s steps(1) infinite;
+}
+@keyframes joins {
+  0% {
+    background: rgba(200, 120, 255, .55);
+    box-shadow: inset 0 0 0 3px #e0a8ff;
+  }
+  50% {
+    background: rgba(200, 120, 255, .3);
+    box-shadow: inset 0 0 0 3px #a050d8;
+  }
 }
 .cord {
   position: absolute;
@@ -3423,26 +3439,25 @@ p {
     let [ax, ay, bx, by] = [from, to].flatMap(([x2, y2, w2, h2]) => [(x2 + w2 / 2) / u2, (y2 + h2 / 2) / u2]), long = Math.hypot(bx - ax, by - ay), sag = Math.min(28, 8 + long * 0.18);
     if (from[0] < to[0] + to[2] && to[0] < from[0] + from[2] && from[1] < to[1] + to[3] && to[1] < from[1] + from[3]) {
       const l2 = Math.min(from[0], to[0]) / u2, r2 = Math.max(from[0] + from[2], to[0] + to[2]) / u2, low = Math.max(from[1] + from[3], to[1] + to[3]) / u2;
-      ax = l2 + 4;
-      bx = r2 - 4;
-      ay = by = low - 12;
-      sag = 20;
+      ax = l2 + 1;
+      bx = r2 - 1;
+      ay = by = low - 8;
+      sag = 22;
       long = bx - ax;
     }
-    const cells = /* @__PURE__ */ new Map(), R = 2.2;
-    const at2 = (t2) => [ax + (bx - ax) * t2 + Math.sin(t2 * Math.PI * 3) * 2, ay + (by - ay) * t2 + Math.sin(t2 * Math.PI) * sag + Math.sin(t2 * Math.PI * 5) * 1.5], steps = Math.ceil((long + sag * 2) * 1.5);
-    const inside = ([x2, y2, w2, h2], c2, r2) => c2 * u2 > x2 + 12 && c2 * u2 < x2 + w2 - 12 && r2 * u2 > y2 + 12 && r2 * u2 < y2 + h2 - 12;
-    for (let n3 = 0, went = 0, last2 = at2(0); n3 <= steps; n3++) {
-      const p2 = at2(n3 / steps), [dx, dy] = [p2[0] - last2[0], p2[1] - last2[1]], d2 = Math.hypot(dx, dy) || 1;
-      went += d2;
-      last2 = p2;
+    const cells = /* @__PURE__ */ new Map(), R = 2.2, at2 = (t2) => [ax + (bx - ax) * t2 + Math.sin(t2 * Math.PI * 3) * 2, ay + (by - ay) * t2 + Math.sin(t2 * Math.PI) * sag + Math.sin(t2 * Math.PI * 5) * 1.5], steps = Math.ceil((long + sag * 2) * 1.5);
+    const inside = ([x2, y2, w2, h2], [c2, r2]) => c2 * u2 > x2 + 12 && c2 * u2 < x2 + w2 - 12 && r2 * u2 > y2 + 12 && r2 * u2 < y2 + h2 - 12, path = Array.from({ length: steps + 1 }, (_2, n3) => at2(n3 / steps)), open = path.filter((p2) => !inside(from, p2) && !inside(to, p2)), gone = (list) => list.map((p2, n3) => n3 ? Math.hypot(p2[0] - list[n3 - 1][0], p2[1] - list[n3 - 1][1]) : 0);
+    const gap = gone(open).reduce((a2, b3) => a2 + b3, 0), reach = Math.max(4, Math.min((gap - 7) / 2, gap < 50 ? 20 : 17));
+    for (const side of [open, [...open].reverse()]) for (let n3 = 1, went = 0; n3 < side.length; n3++) {
+      const p2 = side[n3], [dx, dy] = [p2[0] - side[n3 - 1][0], p2[1] - side[n3 - 1][1]], d2 = Math.hypot(dx, dy) || 1;
+      if ((went += d2) > reach) break;
       for (let c2 = Math.floor(p2[0] - 4); c2 <= p2[0] + 4; c2++) for (let r2 = Math.floor(p2[1] - 4); r2 <= p2[1] + 4; r2++) {
-        const off = Math.hypot(c2 + 0.5 - p2[0], r2 + 0.5 - p2[1]), side = ((c2 + 0.5 - p2[0]) * -dy + (r2 + 0.5 - p2[1]) * dx) / d2, key = `${c2},${r2}`, was = cells.get(key);
-        if (off <= R + 1.2 && (!was || off < was.off) && !inside(from, c2, r2) && !inside(to, c2, r2)) cells.set(key, { c: c2, r: r2, off, side, went });
+        const off = Math.hypot(c2 + 0.5 - p2[0], r2 + 0.5 - p2[1]), wide = ((c2 + 0.5 - p2[0]) * -dy + (r2 + 0.5 - p2[1]) * dx) / d2, key = `${c2},${r2}`, was = cells.get(key);
+        if (off <= R + 1.2 && (!was || off < was.off) && !inside(from, [c2, r2]) && !inside(to, [c2, r2])) cells.set(key, { c: c2, r: r2, off, side: wide, went, raw: went > reach - 3 });
       }
     }
-    const paint2 = (test) => [...cells.values()].filter(test).map(({ c: c2, r: r2 }) => `M${c2 * u2} ${r2 * u2}h${u2}v${u2}h-${u2}z`).join(""), vein = (q2, k2) => q2.off <= R && Math.abs(q2.side - Math.sin(q2.went / 2.6 + k2 * Math.PI) * 1.7) < 0.75;
-    return fe`<svg class="cord" aria-hidden="true" shape-rendering="crispEdges"><path d=${paint2((q2) => q2.off > R)} fill="#1d1822" /><path d=${paint2((q2) => q2.off <= R)} fill="#f4b8b0" /><path d=${paint2((q2) => q2.off <= R && q2.off > R - 1 && q2.side > 0)} fill="#c87880" />${[0, 1].map((k2) => fe`<path class=${k2 ? "odd" : ""} d=${paint2((q2) => vein(q2, k2))} fill="#7a48c0" />`)}</svg>`;
+    const paint2 = (test) => [...cells.values()].filter(test).map(({ c: c2, r: r2 }) => `M${c2 * u2} ${r2 * u2}h${u2}v${u2}h-${u2}z`).join(""), vein = (q2, k2) => !q2.raw && q2.off <= R && Math.abs(q2.side - Math.sin(q2.went / 2.6 + k2 * Math.PI) * 1.7) < 0.75;
+    return fe`<svg class="cord" aria-hidden="true" shape-rendering="crispEdges"><path d=${paint2((q2) => q2.off > R)} fill="#1d1822" /><path d=${paint2((q2) => q2.off <= R)} fill="#f4b8b0" /><path d=${paint2((q2) => q2.off <= R && q2.off > R - 1 && q2.side > 0)} fill="#c87880" />${[0, 1].map((k2) => fe`<path class=${k2 ? "odd" : ""} d=${paint2((q2) => vein(q2, k2))} fill="#7a48c0" />`)}<path d=${paint2((q2) => q2.raw && q2.off <= R)} fill="#c8283e" /><path d=${paint2((q2) => q2.raw && q2.off <= R && (q2.c * 7 + q2.r * 5) % 4 === 0)} fill="#ff6a78" /></svg>`;
   }
   var Heart = ({ run: run2, cls = "" }) => fe`<div class="piece ${cls}" style="${box(24 + CORE[0] * 48, 24 + CORE[1] * 48, 48, 48)}overflow:visible"><${Pic} n=${headOf(run2)} w=${60} style="transform:translate(-50%,-50%)" /></div>`;
   var Screen = class extends d {
@@ -5159,6 +5174,7 @@ p {
       const [name, ...facts] = mode === "pack" ? about(run2, i2) : mode === "grow" ? ["LEVEL UP!", "ADD 1 SLOT"] : ["GROWTH SERUM", `ADD ${run2.shape.length} SLOTS`], there = [...packed.filter((q2) => q2.uid !== spot?.swap), ...spot ? [{ ...held, x: spot.at[0], y: spot.at[1], inside: true }] : []], tied = links(there), joining = knots(run2, there), pair = i2?.id && joining.find((k2) => k2.pair[0].uid === i2.uid || k2.pair[1].uid === i2.uid)?.pair;
       const cells = mode === "pack" ? run2.slots : this.stops.map((s2) => s2.at), on = !held && !landed && mode === "pack" && i2, eyed = held && here ? { ...held, x: here.at[0], y: here.at[1], inside: true } : on, linked = (q2) => eyed?.id && (boosts(eyed, q2, packed) || boosts(q2, eyed, [...packed, eyed])), point = (at2) => this.setState({ cursor: at2 });
       const from = mode === "pack" && i2?.id && !this.binning && !landed && (held ? here && this.boxOf({ ...held, x: (spot?.at ?? here.at)[0], y: (spot?.at ?? here.at)[1] }) : this.boxOf(i2)), cords = from ? mates(run2, i2).filter((q2) => !pair?.some((p2) => p2.uid === q2.uid)) : [];
+      const joins2 = new Set(usable ? cords.filter((q2) => q2.inside).flatMap((q2) => run2.slots.filter((c2) => fits(run2, held, c2) && touching({ ...held, x: c2[0], y: c2[1] }, q2)).flatMap((c2) => cover(held, c2))).map(String) : []);
       const tray = !lesson && (this.loose.length > 0 || held), touch = PHONE && { onPointerDown: (e2) => this.dragStart(e2), onPointerMove: (e2) => this.dragMove(e2), onPointerUp: (e2) => this.dragEnd(e2), onPointerCancel: () => {
         this.drag = null;
       } };
@@ -5166,7 +5182,7 @@ p {
       <${Win} ...${PHONE ? { x: 16, y: 16, w: 890, h: 688 } : { x: 16, y: 88, w: 600, h: 528 }} cls="col"><${Row} a="LEVEL ${run2.level}" b="${Object.keys(taken(run2)).length}/${run2.slots.length} SLOTS" /><div class="yellow center" aria-live="polite">${note2 || (mode !== "pack" ? "GROW WHERE?" : this.binning ? fe`<span class="red">DELETE IT FOR GOOD?</span>` : held ? "PUT IT WHERE?" : PHONE && this.over5 ? fe`<span class="red">PACK OR DELETE ${this.over5}</span>` : "")}</div><//>
       <div class="at ${PHONE ? "huge" : ""}" style="left:${(PHONE ? BIG : FIELD_AT)[0]}px;top:${(PHONE ? BIG : FIELD_AT)[1]}px"><${Body} slots=${run2.slots} />${mode !== "pack" && here && fe`<${Body} faded slots=${shift(run2.shape ?? [[0, 0]], here.at)} />`}
         <${Heart} run=${run2} cls=${on === "core" ? "ring on" : ""} />${packed.map((q2) => fe`<${Piece} key=${q2.uid} item=${q2} cls=${q2.uid === landed ? "land" : on && q2.uid === on.uid ? "ring on" : ""} ring=${linked(q2) && "var(--cyan)"} />`)}
-        ${cells.map((c2) => fe`<button tabindex="-1" class="cell" data-at=${String(c2)} aria-label="Row ${c2[1] + 1}, column ${c2[0] + 1}" style="left:${24 + c2[0] * 48}px;top:${24 + c2[1] * 48}px;background:${lit.has(String(c2)) ? "rgba(168,240,138,.28)" : "none"};box-shadow:${mode === "grow" ? "inset 0 0 0 3px #b84860" : "none"}" onPointerEnter=${(e2) => e2.pointerType === "mouse" && point(this.aim(c2))} onClick=${() => this.click(c2)}></button>`)}
+        ${cells.map((c2) => fe`<button tabindex="-1" class="cell ${joins2.has(String(c2)) ? "joins" : ""}" data-at=${String(c2)} aria-label="Row ${c2[1] + 1}, column ${c2[0] + 1}" style="left:${24 + c2[0] * 48}px;top:${24 + c2[1] * 48}px;background:${lit.has(String(c2)) && !joins2.has(String(c2)) ? "rgba(168,240,138,.28)" : "none"};box-shadow:${mode === "grow" ? "inset 0 0 0 3px #b84860" : "none"}" onPointerEnter=${(e2) => e2.pointerType === "mouse" && point(this.aim(c2))} onClick=${() => this.click(c2)}></button>`)}
         ${tied.map((q2) => fe`<${Link} ...${q2} />`)}${joining.map((k2) => fe`<${Knot} ...${k2} />`)}${grown && (lesson || landed) && fe`<div class="cursor mark" style=${box(24 + grown[0] * 48, 24 + grown[1] * 48, 48, 48)}></div>`}
         ${held && here && !this.binning && fe`<div class="at" style="left:-6px;top:-6px;opacity:.9;pointer-events:none"><${Piece} item=${held} at=${spot?.at ?? here.at} ring=${good ? "#a8f08a" : "#ff3048"} /></div>`}</div>
       ${lesson && PHONE ? fe`<${Win} x=${912} y=${16} w=${672} h=${488} aria-live="polite"><div class="x2 yellow" style="margin-bottom:24px">${lesson.big}</div><div class="b32">${mode === "grow" ? "TAP A SPOT, THEN TAP GROW." : held ? "TAP A SLOT TO PLACE IT." : "+1 SLOT"}</div><//>` : lesson ? fe`<div class="pop" key=${lesson.big}><${Win} x=${632} y=${88} w=${624} h=${528} aria-live="polite"><div class="x2 yellow" style="margin:12px 0 36px">${lesson.big}</div>${lesson.rows.map((r2) => fe`<div class="x2" style="display:flex;align-items:center;gap:30px;height:114px">${r2.key ? fe`<span class="big" style=${r2.key.length > 2 ? "font-size:30px" : ""}>${r2.key}</span>` : fe`<${Pic} n="dpad" w=${88} h=${96} alt="arrows" style="margin-right:-4px" />`}${r2.t}</div>`)}<//></div>` : fe`<${Win} ...${PHONE ? { x: 912, y: 16, w: 672, h: tray ? 376 : 488 } : { x: 632, y: 88, w: 624, h: 412 }} aria-live="polite">${mode === "pack" && i2?.id ? fe`<${Sheet} id=${i2.id} brief facts=${pair ? facts : [...facts, ...combines(run2, i2, this.props.found, true)]} pair=${pair} unit=${PHONE ? tray ? 32 : 64 : 48} />` : fe`<h2 class="yellow">${name}</h2><div class="says">${facts.map((f2) => fe`<div>${f2}</div>`)}</div>`}<//>
@@ -6080,7 +6096,7 @@ p {
   };
 
   // web/update.js
-  var VERSION = "1.0.16";
+  var VERSION = "1.0.17";
   var FROM = "https://raw.githubusercontent.com/GoochMcTaint/Lab-Grown-Meat-Downloads/main/";
   var app = window.android?.install ? window.android : window.desktop;
   var canUpdate = !!app;
@@ -6313,7 +6329,7 @@ p {
   var KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", a: "left", s: "down", d: "right", Enter: "a", " ": "a", Escape: "esc", Backspace: "b", c: "y", v: "x", r: "r", q: "wait", e: "help", l: "sel", p: "pause" };
   var PAD = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "help", 5: "r", 8: "pause", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right" };
   var HEARD = { refused: "no", consumed: "eat", slid: "slide", waited: "nav", seen: "seen", ambush: "seen", spotted: "seen", lesson: "cheer", stairs: "win", escaped: "level", keeper: "seen", fight: "slam", took: "grab", trashed: "smash", back: "back", ok: "ok", put: "put", dropped: "back", turned: "spin", grew: "grow", mixed: "level" };
-  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my6b2dyd" : "lab-grown-meat";
+  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my6bpox3" : "lab-grown-meat";
   var PREFS = { music: 1, effects: 2, gore: 1, shake: 0, speed: 0, log: false };
   var EDITION = 4;
   var tidy = (game) => {
