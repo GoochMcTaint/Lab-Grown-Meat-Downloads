@@ -1860,14 +1860,14 @@ p {
   z-index: 6;
   pointer-events: none;
 }
-.cord path:nth-child(4) {
-  animation: vein .6s steps(1) infinite;
+.cord g {
+  animation: squirm .7s steps(1) infinite;
 }
-.cord .odd {
+.cord g + g {
   opacity: 0;
-  animation: vein .6s steps(1) .3s infinite;
+  animation-delay: .35s;
 }
-@keyframes vein {
+@keyframes squirm {
   0% {
     opacity: 1;
   }
@@ -3436,28 +3436,29 @@ p {
   });
   var Knot = ({ x: x2, y: y2 }) => fe`<div class="fuse knot" style="left:${24 + x2 * 48 - 21}px;top:${24 + y2 * 48 - 21}px"></div>`;
   function Cord({ from, to, u: u2 = 3 }) {
-    let [ax, ay, bx, by] = [from, to].flatMap(([x2, y2, w2, h2]) => [(x2 + w2 / 2) / u2, (y2 + h2 / 2) / u2]), long = Math.hypot(bx - ax, by - ay), sag = Math.min(28, 8 + long * 0.18);
-    if (from[0] < to[0] + to[2] && to[0] < from[0] + from[2] && from[1] < to[1] + to[3] && to[1] < from[1] + from[3]) {
-      const l2 = Math.min(from[0], to[0]) / u2, r2 = Math.max(from[0] + from[2], to[0] + to[2]) / u2, low = Math.max(from[1] + from[3], to[1] + to[3]) / u2;
-      ax = l2 + 1;
-      bx = r2 - 1;
-      ay = by = low - 8;
-      sag = 22;
-      long = bx - ax;
-    }
-    const cells = /* @__PURE__ */ new Map(), R = 2.2, at2 = (t2) => [ax + (bx - ax) * t2 + Math.sin(t2 * Math.PI * 3) * 2, ay + (by - ay) * t2 + Math.sin(t2 * Math.PI) * sag + Math.sin(t2 * Math.PI * 5) * 1.5], steps = Math.ceil((long + sag * 2) * 1.5);
-    const inside = ([x2, y2, w2, h2], [c2, r2]) => c2 * u2 > x2 + 12 && c2 * u2 < x2 + w2 - 12 && r2 * u2 > y2 + 12 && r2 * u2 < y2 + h2 - 12, path = Array.from({ length: steps + 1 }, (_2, n3) => at2(n3 / steps)), open = path.filter((p2) => !inside(from, p2) && !inside(to, p2)), gone = (list) => list.map((p2, n3) => n3 ? Math.hypot(p2[0] - list[n3 - 1][0], p2[1] - list[n3 - 1][1]) : 0);
-    const gap = gone(open).reduce((a2, b3) => a2 + b3, 0), reach = Math.max(4, Math.min((gap - 7) / 2, gap < 50 ? 20 : 17));
-    for (const side of [open, [...open].reverse()]) for (let n3 = 1, went = 0; n3 < side.length; n3++) {
-      const p2 = side[n3], [dx, dy] = [p2[0] - side[n3 - 1][0], p2[1] - side[n3 - 1][1]], d2 = Math.hypot(dx, dy) || 1;
-      if ((went += d2) > reach) break;
-      for (let c2 = Math.floor(p2[0] - 4); c2 <= p2[0] + 4; c2++) for (let r2 = Math.floor(p2[1] - 4); r2 <= p2[1] + 4; r2++) {
-        const off = Math.hypot(c2 + 0.5 - p2[0], r2 + 0.5 - p2[1]), wide = ((c2 + 0.5 - p2[0]) * -dy + (r2 + 0.5 - p2[1]) * dx) / d2, key = `${c2},${r2}`, was = cells.get(key);
-        if (off <= R + 1.2 && (!was || off < was.off) && !inside(from, [c2, r2]) && !inside(to, [c2, r2])) cells.set(key, { c: c2, r: r2, off, side: wide, went, raw: went > reach - 3 });
+    const mid = ([x2, y2, w2, h2]) => [(x2 + w2 / 2) / u2, (y2 + h2 / 2) / u2], [a2, b3] = [mid(from), mid(to)], far = Math.hypot(b3[0] - a2[0], b3[1] - a2[1]) || 1, way = [(b3[0] - a2[0]) / far, (b3[1] - a2[1]) / far];
+    const edge = ([, , w2, h2]) => Math.min(way[0] ? (w2 / 2 - 9) / u2 / Math.abs(way[0]) : 1e9, way[1] ? (h2 / 2 - 9) / u2 / Math.abs(way[1]) : 1e9), gap = far - edge(from) - edge(to), over = from[0] < to[0] + to[2] && to[0] < from[0] + from[2] && from[1] < to[1] + to[3] && to[1] < from[1] + from[3];
+    const low = Math.max(from[1] + from[3], to[1] + to[3]) / u2 - 2, wide = [Math.min(from[0], to[0]) / u2 + 1, Math.max(from[0] + from[2], to[0] + to[2]) / u2 - 1];
+    const ends = over ? [[[wide[0], low], [0.5, 0.87]], [[wide[1], low], [-0.5, 0.87]]] : [[[a2[0] + way[0] * edge(from), a2[1] + way[1] * edge(from)], way], [[b3[0] - way[0] * edge(to), b3[1] - way[1] * edge(to)], [-way[0], -way[1]]]];
+    const reach = over ? 11 : Math.max(5, Math.min((gap - 5) / 2, gap < 45 ? 17 : 14)), frames = [0, 1].map((frame) => {
+      const cells = /* @__PURE__ */ new Map(), put = (x2, y2, ink) => cells.set(`${Math.round(x2)},${Math.round(y2)}`, ink);
+      for (const [[x2, y2], [dx, dy]] of ends) for (const [k2, ink] of ["#a04ad8", "#e6a8ff", "#9ab4ff"].entries()) for (let d2 = -2, long = reach * [0.86, 1, 0.8][k2]; d2 <= long; d2 += 0.4) {
+        const loose = Math.max(0, d2 / reach - 0.4), twist = Math.sin(d2 / 1.7 + k2 * Math.PI * 2 / 3 + frame * 1.2) * 1.5 * (1 - Math.min(1, loose * 2.2)), side = twist + (k2 - 1) * loose * reach * 0.62 + Math.sin(d2 / 2.2 + frame * 2.4 + k2) * loose * 1.6;
+        put(x2 + dx * d2 - dy * side, y2 + dy * d2 + dx * side, ink);
+        if (loose < 0.12) put(x2 + dx * d2 - dy * (side + 0.8), y2 + dy * d2 + dx * (side + 0.8), ink);
       }
-    }
-    const paint2 = (test) => [...cells.values()].filter(test).map(({ c: c2, r: r2 }) => `M${c2 * u2} ${r2 * u2}h${u2}v${u2}h-${u2}z`).join(""), vein = (q2, k2) => !q2.raw && q2.off <= R && Math.abs(q2.side - Math.sin(q2.went / 2.6 + k2 * Math.PI) * 1.7) < 0.75;
-    return fe`<svg class="cord" aria-hidden="true" shape-rendering="crispEdges"><path d=${paint2((q2) => q2.off > R)} fill="#1d1822" /><path d=${paint2((q2) => q2.off <= R)} fill="#f4b8b0" /><path d=${paint2((q2) => q2.off <= R && q2.off > R - 1 && q2.side > 0)} fill="#c87880" />${[0, 1].map((k2) => fe`<path class=${k2 ? "odd" : ""} d=${paint2((q2) => vein(q2, k2))} fill="#7a48c0" />`)}<path d=${paint2((q2) => q2.raw && q2.off <= R)} fill="#c8283e" /><path d=${paint2((q2) => q2.raw && q2.off <= R && (q2.c * 7 + q2.r * 5) % 4 === 0)} fill="#ff6a78" /></svg>`;
+      const rim = /* @__PURE__ */ new Set();
+      for (const key of cells.keys()) {
+        const [c2, r2] = key.split(",").map(Number);
+        for (const n3 of near([c2, r2])) if (!cells.has(String(n3))) rim.add(String(n3));
+      }
+      const draw = (keys) => [...keys].map((key) => {
+        const [c2, r2] = key.split(",");
+        return `M${c2 * u2} ${r2 * u2}h${u2}v${u2}h-${u2}z`;
+      }).join("");
+      return fe`<g><path d=${draw(rim)} fill="#1d1822" />${["#a04ad8", "#9ab4ff", "#e6a8ff"].map((ink) => fe`<path d=${draw([...cells].filter(([, q2]) => q2 === ink).map(([key]) => key))} fill=${ink} />`)}</g>`;
+    });
+    return fe`<svg class="cord" aria-hidden="true" shape-rendering="crispEdges">${frames}</svg>`;
   }
   var Heart = ({ run: run2, cls = "" }) => fe`<div class="piece ${cls}" style="${box(24 + CORE[0] * 48, 24 + CORE[1] * 48, 48, 48)}overflow:visible"><${Pic} n=${headOf(run2)} w=${60} style="transform:translate(-50%,-50%)" /></div>`;
   var Screen = class extends d {
@@ -6096,7 +6097,7 @@ p {
   };
 
   // web/update.js
-  var VERSION = "1.0.17";
+  var VERSION = "1.0.18";
   var FROM = "https://raw.githubusercontent.com/GoochMcTaint/Lab-Grown-Meat-Downloads/main/";
   var app = window.android?.install ? window.android : window.desktop;
   var canUpdate = !!app;
@@ -6329,7 +6330,7 @@ p {
   var KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", a: "left", s: "down", d: "right", Enter: "a", " ": "a", Escape: "esc", Backspace: "b", c: "y", v: "x", r: "r", q: "wait", e: "help", l: "sel", p: "pause" };
   var PAD = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "help", 5: "r", 8: "pause", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right" };
   var HEARD = { refused: "no", consumed: "eat", slid: "slide", waited: "nav", seen: "seen", ambush: "seen", spotted: "seen", lesson: "cheer", stairs: "win", escaped: "level", keeper: "seen", fight: "slam", took: "grab", trashed: "smash", back: "back", ok: "ok", put: "put", dropped: "back", turned: "spin", grew: "grow", mixed: "level" };
-  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my6bpox3" : "lab-grown-meat";
+  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my6c6vov" : "lab-grown-meat";
   var PREFS = { music: 1, effects: 2, gore: 1, shake: 0, speed: 0, log: false };
   var EDITION = 4;
   var tidy = (game) => {
