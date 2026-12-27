@@ -3193,6 +3193,12 @@ p {
     if (!run2.items.includes(i2) && typeof i2.uid === "string") return [ITEMS[i2.id].name, ...says(ITEMS[i2.id])];
     return [ITEMS[i2.id].name, ...says(canUse(run2, i2.id) ? wield(run2, i2) : ITEMS[i2.id])];
   }
+  function combines(run2, item, found, apart) {
+    const all = FUSIONS.filter((f2) => f2.cls === run2.cls && f2.from.includes(item.id)), mine = [...new Set(mates(run2, item).map((q2) => ITEMS[q2.id].name))], purple = (t2) => fe`<b style="color:#c878ff">${t2}</b>`;
+    if (!all.length) return [];
+    if (mine.length) return [purple(`Combines with your ${mine.join(" or ")}.${apart ? " Put them side by side." : ""}`)];
+    return all.map(({ from: [a2, b3], makes }) => purple(found.has(makes) ? `Combines with ${ITEMS[a2 === item.id ? b3 : a2].name}.` : "Combines with something."));
+  }
   var Kind = ({ id }) => ITEMS[id] && fe`<span class="kind"><${Pic} n=${`k_${ITEMS[id].type}`} w=${24} />${ITEMS[id].type.toUpperCase()}${ITEMS[id].rare && fe`<b class="rare">RARE</b>`}</span>`;
   var Pair = ({ pair: [a2, b3, makes] }) => {
     const pic = (id) => {
@@ -3201,11 +3207,11 @@ p {
     };
     return fe`<div class="pair">${pic(a2.id)}<i class="fuse"></i>${pic(b3.id)}<span class="x2">=</span>${pic(makes)}</div>`;
   };
-  var Sheet = ({ id, facts, unit: size2 = 64, bright = true, frame, pair }) => {
+  var Sheet = ({ id, facts, unit: size2 = 64, bright = true, frame, pair, brief }) => {
     const q2 = ITEMS[id], unit = q2.h > 2 ? size2 * 2 / q2.h : size2, only = onlyFor(id);
     return fe`<div class="sheet"><h2 class=${bright ? "yellow" : ""}>${q2.name}</h2>
   ${pair ? fe`<${Pair} pair=${pair} />` : fe`<div class="shown" style="width:${(frame ? 2 : q2.w) * unit}px;height:${2 * size2}px">${frame && Array.from({ length: q2.w * q2.h }, (_2, n3) => fe`<i style="width:${unit - 4}px;height:${unit - 4}px;left:${unit - q2.w * unit / 2 + n3 % q2.w * unit + 2}px;top:${unit - q2.h * unit / 2 + Math.floor(n3 / q2.w) * unit + 2}px"></i>`)}<${Pic} n=${`i_${id}`} w=${q2.w * unit} h=${q2.h * unit} /></div>`}
-  <${Kind} id=${id} /><div class="says">${facts.map((f2) => fe`<div>${f2}</div>`)}${pair && fe`<div>Eat someone to make <b style="color:#c878ff">${ITEMS[pair[2]].name}</b>.</div>`}</div>${only && !pair && fe`<div class="usable">${PHONE ? `${only} ONLY` : `Usable by ${only[0]}${only.slice(1).toLowerCase()} class`}</div>`}</div>`;
+  <${Kind} id=${id} /><div class="says">${facts.map((f2) => fe`<div>${f2}</div>`)}${pair && fe`<div>Eat someone to make <b style="color:#c878ff">${ITEMS[pair[2]].name}</b>.</div>`}</div>${only && !pair && !brief && fe`<div class="usable">${PHONE ? `${only} ONLY` : `Usable by ${only[0]}${only.slice(1).toLowerCase()} class`}</div>`}</div>`;
   };
   var CAPS = { a: "SPACE", b: "ESC", x: "V", more: "V", y: "C", turn: "SHIFT", start: "ESC", wait: "Q", stop: "SPACE", log: "L", pause: "P" };
   var WIDTH = { more: 39, start: 81, pause: 57 };
@@ -3238,7 +3244,16 @@ p {
   });
   var Knot = ({ x: x2, y: y2 }) => fe`<div class="fuse knot" style="left:${24 + x2 * 48 - 21}px;top:${24 + y2 * 48 - 21}px"></div>`;
   function Cord({ from, to, u: u2 = 3 }) {
-    const [ax, ay, bx, by] = [from, to].flatMap(([x2, y2, w2, h2]) => [(x2 + w2 / 2) / u2, (y2 + h2 / 2) / u2]), long = Math.hypot(bx - ax, by - ay), sag = Math.min(28, 8 + long * 0.18), cells = /* @__PURE__ */ new Map(), R = 2.2;
+    let [ax, ay, bx, by] = [from, to].flatMap(([x2, y2, w2, h2]) => [(x2 + w2 / 2) / u2, (y2 + h2 / 2) / u2]), long = Math.hypot(bx - ax, by - ay), sag = Math.min(28, 8 + long * 0.18);
+    if (from[0] < to[0] + to[2] && to[0] < from[0] + from[2] && from[1] < to[1] + to[3] && to[1] < from[1] + from[3]) {
+      const l2 = Math.min(from[0], to[0]) / u2, r2 = Math.max(from[0] + from[2], to[0] + to[2]) / u2, low = Math.max(from[1] + from[3], to[1] + to[3]) / u2;
+      ax = l2 + 4;
+      bx = r2 - 4;
+      ay = by = low - 12;
+      sag = 20;
+      long = bx - ax;
+    }
+    const cells = /* @__PURE__ */ new Map(), R = 2.2;
     const at2 = (t2) => [ax + (bx - ax) * t2 + Math.sin(t2 * Math.PI * 3) * 2, ay + (by - ay) * t2 + Math.sin(t2 * Math.PI) * sag + Math.sin(t2 * Math.PI * 5) * 1.5], steps = Math.ceil((long + sag * 2) * 1.5);
     const inside = ([x2, y2, w2, h2], c2, r2) => c2 * u2 > x2 + 12 && c2 * u2 < x2 + w2 - 12 && r2 * u2 > y2 + 12 && r2 * u2 < y2 + h2 - 12;
     for (let n3 = 0, went = 0, last2 = at2(0); n3 <= steps; n3++) {
@@ -3598,10 +3613,10 @@ p {
       } else this.setState({ at: n3 }, () => this.press("a"));
     }
     render({ game: run2 }, { at: at2 }) {
-      const id = run2.loot[at2], joins2 = [...new Set(mates(run2, { id }).map((q2) => q2.id))].map((q2) => fe`<b style="color:#c878ff">Combines with your ${ITEMS[q2].name}.</b>`);
+      const id = run2.loot[at2];
       return fe`<${Pic} n=${`room${run2.room}`} w=${1281} h=${720} class="at" style="left:0;top:24px" /><div class="at shade"></div><${Pic} n="full" w=${414} h=${279} class="at" style="left:46px;top:250px" />
       <${Win} x=${16} y=${8} w=${1248} h=${72} cls="banner"><span>TAKE <b class="green">1</b> ITEM FROM THE ${FOES[run2.fight.foe].short}</span><//>
-      <${Win} x=${500} y=${92} w=${764} h=${392} aria-live="polite"><${Sheet} id=${id} facts=${[...says(wield(run2, { id })), ...joins2]} unit=${48} /><//>
+      <${Win} x=${500} y=${92} w=${764} h=${392} aria-live="polite"><${Sheet} id=${id} facts=${[...says(wield(run2, { id })), ...combines(run2, { id }, this.props.found)]} unit=${48} /><//>
       <${Win} x=${500} y=${492} w=${764} h=${140}><div style="display:flex;gap:12px;justify-content:center">${run2.loot.map((g2, n3) => fe`<button key=${g2} tabindex="-1" class="good ${n3 === at2 ? "on" : ""}" aria-label=${ITEMS[g2].name} onPointerEnter=${(e2) => {
         if (e2.pointerType === "mouse" && n3 !== at2) {
           play("nav");
@@ -4963,7 +4978,7 @@ p {
       const lit = usable ? new Set(run2.slots.filter((c2) => fits(run2, held, c2)).flatMap((c2) => cover(held, c2)).map(String)) : /* @__PURE__ */ new Set(), good = held && here && (this.mixes || usable && !!this.plan(here)), spot = usable && this.plan(here);
       const [name, ...facts] = mode === "pack" ? about(run2, i2) : mode === "grow" ? ["LEVEL UP!", "ADD 1 SLOT"] : ["GROWTH SERUM", `ADD ${run2.shape.length} SLOTS`], there = [...packed.filter((q2) => q2.uid !== spot?.swap), ...spot ? [{ ...held, x: spot.at[0], y: spot.at[1], inside: true }] : []], tied = links(there), joining = knots(run2, there), pair = i2?.id && joining.find((k2) => k2.pair[0].uid === i2.uid || k2.pair[1].uid === i2.uid)?.pair;
       const cells = mode === "pack" ? run2.slots : this.stops.map((s2) => s2.at), on = !held && !landed && mode === "pack" && i2, eyed = held && here ? { ...held, x: here.at[0], y: here.at[1], inside: true } : on, linked = (q2) => eyed?.id && (boosts(eyed, q2, packed) || boosts(q2, eyed, [...packed, eyed])), point = (at2) => this.setState({ cursor: at2 });
-      const from = mode === "pack" && i2?.id && !this.binning && !landed && (held ? here && this.boxOf({ ...held, x: (spot?.at ?? here.at)[0], y: (spot?.at ?? here.at)[1] }) : this.boxOf(i2)), cords = from ? mates(run2, i2).filter((q2) => q2.uid !== spot?.swap && !pair?.some((p2) => p2.uid === q2.uid)) : [];
+      const from = mode === "pack" && i2?.id && !this.binning && !landed && (held ? here && this.boxOf({ ...held, x: (spot?.at ?? here.at)[0], y: (spot?.at ?? here.at)[1] }) : this.boxOf(i2)), cords = from ? mates(run2, i2).filter((q2) => !pair?.some((p2) => p2.uid === q2.uid)) : [];
       const tray = !lesson && (this.loose.length > 0 || held), touch = PHONE && { onPointerDown: (e2) => this.dragStart(e2), onPointerMove: (e2) => this.dragMove(e2), onPointerUp: (e2) => this.dragEnd(e2), onPointerCancel: () => {
         this.drag = null;
       } };
@@ -4974,7 +4989,7 @@ p {
         ${cells.map((c2) => fe`<button tabindex="-1" class="cell" data-at=${String(c2)} aria-label="Row ${c2[1] + 1}, column ${c2[0] + 1}" style="left:${24 + c2[0] * 48}px;top:${24 + c2[1] * 48}px;background:${lit.has(String(c2)) ? "rgba(168,240,138,.28)" : "none"};box-shadow:${mode === "grow" ? "inset 0 0 0 3px #b84860" : "none"}" onPointerEnter=${(e2) => e2.pointerType === "mouse" && point(this.aim(c2))} onClick=${() => this.click(c2)}></button>`)}
         ${tied.map((q2) => fe`<${Link} ...${q2} />`)}${joining.map((k2) => fe`<${Knot} ...${k2} />`)}${grown && (lesson || landed) && fe`<div class="cursor mark" style=${box(24 + grown[0] * 48, 24 + grown[1] * 48, 48, 48)}></div>`}
         ${held && here && !this.binning && fe`<div class="at" style="left:-6px;top:-6px;opacity:.9;pointer-events:none"><${Piece} item=${held} at=${spot?.at ?? here.at} ring=${good ? "#a8f08a" : "#ff3048"} /></div>`}</div>
-      ${lesson && PHONE ? fe`<${Win} x=${912} y=${16} w=${672} h=${488} aria-live="polite"><div class="x2 yellow" style="margin-bottom:24px">${lesson.big}</div><div class="b32">${mode === "grow" ? "TAP A SPOT, THEN TAP GROW." : held ? "TAP A SLOT TO PLACE IT." : "+1 SLOT"}</div><//>` : lesson ? fe`<div class="pop" key=${lesson.big}><${Win} x=${632} y=${88} w=${624} h=${528} aria-live="polite"><div class="x2 yellow" style="margin:12px 0 36px">${lesson.big}</div>${lesson.rows.map((r2) => fe`<div class="x2" style="display:flex;align-items:center;gap:30px;height:114px">${r2.key ? fe`<span class="big" style=${r2.key.length > 2 ? "font-size:30px" : ""}>${r2.key}</span>` : fe`<${Pic} n="dpad" w=${88} h=${96} alt="arrows" style="margin-right:-4px" />`}${r2.t}</div>`)}<//></div>` : fe`<${Win} ...${PHONE ? { x: 912, y: 16, w: 672, h: tray ? 376 : 488 } : { x: 632, y: 88, w: 624, h: 412 }} aria-live="polite">${mode === "pack" && i2?.id ? fe`<${Sheet} id=${i2.id} facts=${facts} pair=${pair} unit=${PHONE && !tray ? 64 : 48} />` : fe`<h2 class="yellow">${name}</h2><div class="says">${facts.map((f2) => fe`<div>${f2}</div>`)}</div>`}<//>
+      ${lesson && PHONE ? fe`<${Win} x=${912} y=${16} w=${672} h=${488} aria-live="polite"><div class="x2 yellow" style="margin-bottom:24px">${lesson.big}</div><div class="b32">${mode === "grow" ? "TAP A SPOT, THEN TAP GROW." : held ? "TAP A SLOT TO PLACE IT." : "+1 SLOT"}</div><//>` : lesson ? fe`<div class="pop" key=${lesson.big}><${Win} x=${632} y=${88} w=${624} h=${528} aria-live="polite"><div class="x2 yellow" style="margin:12px 0 36px">${lesson.big}</div>${lesson.rows.map((r2) => fe`<div class="x2" style="display:flex;align-items:center;gap:30px;height:114px">${r2.key ? fe`<span class="big" style=${r2.key.length > 2 ? "font-size:30px" : ""}>${r2.key}</span>` : fe`<${Pic} n="dpad" w=${88} h=${96} alt="arrows" style="margin-right:-4px" />`}${r2.t}</div>`)}<//></div>` : fe`<${Win} ...${PHONE ? { x: 912, y: 16, w: 672, h: tray ? 376 : 488 } : { x: 632, y: 88, w: 624, h: 412 }} aria-live="polite">${mode === "pack" && i2?.id ? fe`<${Sheet} id=${i2.id} brief=${i2?.id && mates(run2, i2).length > 0} facts=${pair ? facts : [...facts, ...combines(run2, i2, this.props.found, true)]} pair=${pair} unit=${PHONE && !tray ? 64 : 48} />` : fe`<h2 class="yellow">${name}</h2><div class="says">${facts.map((f2) => fe`<div>${f2}</div>`)}</div>`}<//>
         ${(!PHONE || tray) && fe`<${Win} ...${PHONE ? { x: 912, y: 392, w: 540, h: 114 } : { x: 632, y: 500, w: 504, h: 120 }} />${Array.from({ length: SPARES }, (_2, n3) => fe`<i class="tray empty" style="left:${shelf(n3, SPARES)}px"></i>`)}<${Win} ...${PHONE ? { x: 1456, y: 392, w: 128, h: 114 } : { x: 1140, y: 500, w: 116, h: 120 }} cls=${this.binning ? "binning" : ""} /><button tabindex="-1" class="at bin" data-at="bin" style=${PHONE ? box(1456, 392, 128, 114) : box(1140, 500, 116, 120)} aria-label="Delete slot" onPointerEnter=${(e2) => e2.pointerType === "mouse" && held && point(BIN)} onClick=${() => {
         if (held) this.setState({ cursor: BIN }, () => this.press("a"));
         else play("no");
@@ -5885,7 +5900,7 @@ p {
   };
 
   // web/update.js
-  var VERSION = "1.0.11";
+  var VERSION = "1.0.12";
   var FROM = "https://raw.githubusercontent.com/GoochMcTaint/Lab-Grown-Meat-Downloads/main/";
   var app = window.android?.install ? window.android : window.desktop;
   var canUpdate = !!app;
@@ -6118,7 +6133,7 @@ p {
   var KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", a: "left", s: "down", d: "right", Enter: "a", " ": "a", Escape: "esc", Backspace: "b", c: "y", v: "x", r: "r", q: "wait", l: "sel", p: "pause" };
   var PAD = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "r", 5: "r", 8: "pause", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right" };
   var HEARD = { refused: "no", consumed: "eat", slid: "slide", waited: "nav", seen: "seen", ambush: "seen", spotted: "seen", lesson: "cheer", stairs: "win", escaped: "level", keeper: "seen", fight: "slam", took: "grab", trashed: "smash", back: "back", ok: "ok", put: "put", dropped: "back", turned: "spin", grew: "grow", mixed: "level" };
-  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my61n7tz" : "lab-grown-meat";
+  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my63ckea" : "lab-grown-meat";
   var PREFS = { music: 1, effects: 2, gore: 1, shake: 0, speed: 0, log: false };
   var EDITION = 4;
   var tidy = (game) => {
