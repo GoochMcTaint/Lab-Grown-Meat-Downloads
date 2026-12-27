@@ -1925,13 +1925,13 @@ p {
     band: { name: "RESISTANCE BAND", only: "warrior", type: "accessory", w: 1, h: 1, helps: { who: MELEE, named: "blades and blunts", faster: 0.6 } },
     chalk: { name: "GYM CHALK", only: "warrior", type: "accessory", w: 1, h: 1, helps: { who: MELEE, named: "blades and blunts", dmg: 2 } },
     petri: { name: "PETRI DISH", only: "rogue", type: "accessory", w: 1, h: 1, every: 4, poison: 4 },
-    centrifuge: { name: "CENTRIFUGE", only: "rogue", type: "accessory", w: 1, h: 2, every: 6, doubles: "poison" },
-    leech: { name: "LEECH JAR", only: "rogue", type: "accessory", w: 1, h: 2, helps: { who: ["bleed"], named: "bleed items", drinks: 1.5 } },
+    centrifuge: { name: "CENTRIFUGE", only: "rogue", type: "accessory", w: 1, h: 2, every: 5, doubles: "poison" },
+    leech: { name: "LEECH JAR", only: "rogue", type: "accessory", w: 1, h: 2, helps: { who: ["bleed"], named: "bleed items", drinks: 1 } },
     dropper: { name: "DROPPER", only: "rogue", type: "accessory", w: 1, h: 1, helps: { who: DOTS, named: "effects", stacks: 2 } },
     glove: { name: "RUBBER GLOVE", only: "rogue", type: "accessory", w: 1, h: 1, helps: { who: DOTS, named: "effects", faster: 1 } },
     thesis: { name: "THESIS", only: "scholar", type: "book", w: 1, h: 2, every: 3, dmg: 5, kind: "arcane", per: { type: "book", dmg: 2 } },
     pen: { name: "RED PEN", only: "scholar", type: "accessory", w: 1, h: 1, nth: { type: "book", n: 2 } },
-    bookmark: { name: "BOOKMARK", only: "scholar", type: "accessory", w: 1, h: 1, helps: { who: ["book"], named: "books", faster: 0.35 } },
+    bookmark: { name: "BOOKMARK", only: "scholar", type: "accessory", w: 1, h: 1, helps: { who: ["book"], named: "books", faster: 0.6 } },
     marker: { name: "HIGHLIGHTER", only: "scholar", type: "accessory", w: 1, h: 1, helps: { who: ["book"], named: "books", faster: 1, one: true } }
   };
   Object.assign(ITEMS, Object.fromEntries(Object.entries({
@@ -1963,7 +1963,7 @@ p {
     // These only come from combining two others.
     badsoup: { name: "BAD SOUP", type: "thrown", w: 1, h: 1, every: 4, dmg: 3, kind: "fire", poison: 2, burn: 3 },
     plaguerat: { name: "PLAGUE RAT", type: "thrown", w: 2, h: 1, rare: true, every: 4, dmg: 3, kind: "poison", poison: 3, breeds: 1 },
-    giantleech: { name: "GIANT LEECH", type: "accessory", w: 2, h: 1, drains: 0.5 },
+    giantleech: { name: "GIANT LEECH", type: "accessory", w: 2, h: 1, drains: 1 },
     staplegun: { name: "STAPLE GUN", type: "blade", w: 1, h: 2, every: 1.3, dmg: 1, kind: "physical", bleed: 1 },
     moldy: { name: "MOLDY DONUT", type: "food", w: 1, h: 1, every: 4, heal: 4, poison: 2 },
     flamer: { name: "FLAMETHROWER", type: "thrown", w: 2, h: 1, rare: true, every: 4, dmg: 3, kind: "fire", burn: 2, fuels: true },
@@ -1997,8 +1997,8 @@ p {
     { id: "scholar", name: "THEORIST", start: "dummies", spare: "marker", spareX: 4, trait: ["THE ONLY ONE WHO", "CAN USE BOOKS"] }
   ];
   var RECIPES = [{ cls: "warrior", makes: "burn", name: "PYROLOGIST", meleeBurn: 1, trait: ["BLADE AND BLUNT:", "+1 DAMAGE +1 BURN"] }];
-  var LAST = { warrior: 1.7, rogue: 1.8, scholar: 1 };
-  var TOUGH = { warrior: 1.05, rogue: 0.73, scholar: 1.44 };
+  var LAST = { warrior: 1.65, rogue: 1.65, scholar: 0.97 };
+  var TOUGH = { warrior: 1.03, rogue: 0.7, scholar: 1.33 };
   var lab = (field, name, short, ...kit) => ({ name, short, tough: TOUGH[field], field, kit });
   var FOES = {
     tester: lab("warrior", "STRENGTH TESTER", "TESTER", "dumbbell", "chalk", "saw"),
@@ -2064,7 +2064,7 @@ p {
     },
     {
       name: "OFFICES",
-      hp: 114,
+      hp: 125,
       exp: 20,
       grid: grid(3, 3, 3),
       plan: ["pSS.W.Dp", "....W...", "D...W.K.", "........", "WWW.WW.W", "D....D..", "........", "@.WDW..p"],
@@ -2210,7 +2210,7 @@ p {
     const weapons = packed.map((i2) => wield(run2, i2)).filter((w2) => w2.every);
     if (!weapons.some((w2) => w2.dmg)) weapons.push(BARE);
     const total = (items, key) => items.reduce((sum2, i2) => sum2 + (ITEMS[i2.id][key] ?? 0), 0);
-    const extras = (items) => ({ pump: total(items, "starts"), hurt: total(items, "hurt"), banks: total(items, "banks"), over: total(items, "over"), mends: total(items, "mends"), spills: total(items, "spills"), drains: total(items, "drains"), fuels: total(items, "fuels"), sticks: total(items, "sticks") || 1, cut: 0, echoes: items.filter((i2) => ITEMS[i2.id].helps?.echo).map((i2) => ({ by: ITEMS[i2.id].helps.echo, uids: items.filter((b3) => boosts(i2, b3, items)).map((b3) => b3.uid) })), nths: items.map((i2) => ITEMS[i2.id].nth).filter(Boolean), used: {}, drinks: items.reduce((sum2, a2) => sum2 + (ITEMS[a2.id].helps?.drinks ?? 0) * items.filter((b3) => boosts(a2, b3, items)).length, 0) });
+    const extras = (items) => ({ pump: total(items, "starts"), hurt: total(items, "hurt"), banks: total(items, "banks"), over: total(items, "over"), mends: total(items, "mends"), spills: total(items, "spills"), drains: total(items, "drains"), fuels: total(items, "fuels"), sticks: total(items, "sticks") || 1, cut: 0, echoes: items.filter((i2) => ITEMS[i2.id].helps?.echo).map((i2) => ({ by: ITEMS[i2.id].helps.echo, uids: items.filter((b3) => boosts(i2, b3, items)).map((b3) => b3.uid) })), nths: items.map((i2) => ITEMS[i2.id].nth).filter(Boolean), used: {}, drinks: items.reduce((sum2, a2) => sum2 + (items.some((b3) => boosts(a2, b3, items)) ? ITEMS[a2.id].helps.drinks ?? 0 : 0), 0) });
     let ketchup = packed.filter((i2) => i2.id === "ketchup").length;
     const none = () => Object.fromEntries(DOTS.map((d2) => [d2, 0]));
     const you = { who: "you", weapons, hp: run2.hp, full: FULL_HEALTH, guard: 0, pumps: pumping(run2), speed: classOf(run2).dotSpeed ?? 1, wounds: [], stacks: none(), ...extras(packed) };
@@ -2270,12 +2270,8 @@ p {
           other.hp -= amount;
           did.dots.push({ kind: dotKind(dot), amount });
           say(side.who, `${dot.toUpperCase()} x${side.stacks[dot]}`, dotKind(dot), amount);
-          if (dot === "bleed" && side.drinks) heal(side, did, Math.floor(amount * side.drinks), ITEMS.leech.name);
-          if (side.drains) {
-            side.sip = (side.sip ?? 0) + amount * side.drains;
-            heal(side, did, Math.floor(side.sip), ITEMS.giantleech.name);
-            side.sip %= 1;
-          }
+          if (dot === "bleed" && side.drinks) heal(side, did, side.drinks, ITEMS.leech.name);
+          if (side.drains) heal(side, did, side.drains, ITEMS.giantleech.name);
         };
         for (const dot of DOTS) if (side.stacks[dot] && other.hp > 0 && beats(n3, dot) > beats(n3 - 1, dot)) {
           ache(dot);
@@ -3218,7 +3214,7 @@ p {
       if (hype) return [fe`${who} go ${Math.round(hype * 100)}% faster for each ${word("pump", "Pump")}.`];
       if (pumps) return [fe`${who} add ${pumps} times the ${word("pump", "Pump")}, but go ${Math.round(-faster * 100)}% slower.`];
       if (echo) return [`When one of the ${named} touching this hits, the others touching it hit too, for ${Math.round(echo * 100)}% damage.`];
-      if (drinks) return [fe`${who} ${word("heal")} you for ${Math.round(drinks * 100)}% of your ${word("bleed")} damage.`];
+      if (drinks) return [fe`While a ${word("bleed")} item touches this, you ${word("heal")} ${drinks} each time ${word("bleed")} hurts the enemy.`];
       if (named === "effects") return [fe`Items touching this that ${word("poison")}, ${word("bleed")} or ${word("burn")} ${heat ? `go ${Math.round(heat * 100)}% faster for each different effect the enemy has` : stacks ? `add ${stacks} more` : `go ${Math.round(faster * 100)}% faster`}.`];
       return [dmg ? `${who} deal ${dmg} more damage.` : `${who} go ${Math.round(faster * 100)}% faster.`];
     }
@@ -3230,7 +3226,7 @@ p {
     if (q2.eats) return [fe`Uses up to ${q2.eats} ${pump} ${often(q2)}. Each ${word("heal", "heals")} ${q2.heals} health.`];
     if (q2.pump && !q2.dmg && !q2.heal) return [fe`Adds ${q2.pump} ${pump} ${often(q2)}.`];
     if (q2.spills) return [fe`Adds ${q2.spills} ${word("poison")} each time you are hit.`];
-    if (q2.drains) return [fe`${word("poison", "Poison")}, ${word("bleed")} and ${word("burn")} ${word("heal")} you for ${Math.round(q2.drains * 100)}% of their damage.`];
+    if (q2.drains) return [fe`${word("heal", "Heals")} ${q2.drains} each time ${word("poison")}, ${word("bleed")} or ${word("burn")} hurts the enemy.`];
     if (q2.feeds) return [`Adds ${q2.feeds} of whichever effect the enemy has most of ${often(q2)}.`];
     if (q2.lights) return [fe`Adds 1 ${word("burn")} for every ${q2.lights} ${word("poison")} the enemy has ${often(q2)}.`];
     if (q2.drinksUp) return [fe`Uses up to ${q2.drinksUp} of the enemy's ${word("bleed")} ${often(q2)}. Each ${word("heal", "heals")} ${q2.heals} health.`];
@@ -5969,7 +5965,7 @@ p {
   };
 
   // web/update.js
-  var VERSION = "1.0.13";
+  var VERSION = "1.0.14";
   var FROM = "https://raw.githubusercontent.com/GoochMcTaint/Lab-Grown-Meat-Downloads/main/";
   var app = window.android?.install ? window.android : window.desktop;
   var canUpdate = !!app;
@@ -6202,7 +6198,7 @@ p {
   var KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", a: "left", s: "down", d: "right", Enter: "a", " ": "a", Escape: "esc", Backspace: "b", c: "y", v: "x", r: "r", q: "wait", l: "sel", p: "pause" };
   var PAD = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "r", 5: "r", 8: "pause", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right" };
   var HEARD = { refused: "no", consumed: "eat", slid: "slide", waited: "nav", seen: "seen", ambush: "seen", spotted: "seen", lesson: "cheer", stairs: "win", escaped: "level", keeper: "seen", fight: "slam", took: "grab", trashed: "smash", back: "back", ok: "ok", put: "put", dropped: "back", turned: "spin", grew: "grow", mixed: "level" };
-  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my6687v4" : "lab-grown-meat";
+  var SAVE = location.protocol === "file:" ? "lab-grown-meat-my682m5t" : "lab-grown-meat";
   var PREFS = { music: 1, effects: 2, gore: 1, shake: 0, speed: 0, log: false };
   var EDITION = 4;
   var tidy = (game) => {
